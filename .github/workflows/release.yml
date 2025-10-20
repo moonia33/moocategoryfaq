@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up zip
+        run: sudo apt-get update && sudo apt-get install -y zip rsync
+
+      - name: Build zip
+        run: |
+          set -euxo pipefail
+          MODULE=moocategoryfaq
+          mkdir -p dist "pkg/${MODULE}"
+          rsync -a ./ "pkg/${MODULE}/" \
+            --exclude ".git" \
+            --exclude ".github" \
+            --exclude "dist" \
+            --exclude "pkg" \
+            --exclude "*.zip"
+          (cd pkg && zip -r "../dist/${MODULE}.zip" "${MODULE}")
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/moocategoryfaq.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
